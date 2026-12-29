@@ -40,6 +40,8 @@ interface Restaurant {
   rating?: number;
   createdAt?: string;
   description?: string;
+  location?: { type?: string; coordinates?: number[] };
+  zoneId?: { _id?: string; name?: string; code?: string; status?: string; color?: string } | string | null;
 }
 
 const CATEGORIES = ['Starters', 'Main Course', 'Breads', 'Rice & Biryani', 'Desserts', 'Beverages', 'Snacks', 'Other'];
@@ -57,6 +59,7 @@ const defaultOfferForm = {
 
 const RestaurantManagement: React.FC = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [zones, setZones] = useState<{ _id: string; name: string; code: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -99,7 +102,7 @@ const RestaurantManagement: React.FC = () => {
 
   // ─── Edit Restaurant State ─────────────────────────────────────
   const [showEditModal, setShowEditModal] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', address: '', cuisine: '', lat: '', lng: '' });
+  const [editForm, setEditForm] = useState({ name: '', address: '', cuisine: '', lat: '', lng: '', sortOrder: 0, isRecommended: false });
   const [savingEdit, setSavingEdit] = useState(false);
 
   // ─── OTP Tools State ─────────────────────────────────────────
@@ -123,7 +126,26 @@ const RestaurantManagement: React.FC = () => {
       setLoading(false);
     }
   };
-  useEffect(() => { fetchRestaurants(); }, []);
+  useEffect(() => {
+    fetchRestaurants();
+    adminAPI.getZones()
+      .then((res) => { if (res.data?.success) setZones(res.data.data || []); })
+      .catch(() => { });
+  }, []);
+
+  const handleAssignRestaurantZone = async (restaurantId: string, zoneId: string) => {
+    try {
+      const res = await adminAPI.assignRestaurantZone(restaurantId, zoneId || null);
+      if (res.data?.success) {
+        setRestaurants((prev) =>
+          prev.map((r) => (r._id === restaurantId ? { ...r, zoneId: res.data.data.zoneId } : r))
+        );
+        showToast(zoneId ? 'Restaurant zone updated!' : 'Restaurant unassigned from zone');
+      }
+    } catch (err: any) {
+      showToast(err.response?.data?.message || 'Failed to update restaurant zone', 'error');
+    }
+  };
 
   // ─── Helpers ─────────────────────────────────────────────────
   const addressStr = (addr: Restaurant['address']) =>
@@ -210,7 +232,9 @@ const RestaurantManagement: React.FC = () => {
       address: typeof restaurant.address === 'string' ? restaurant.address : restaurant.address?.fullAddress || '',
       cuisine: restaurant.cuisine || '',
       lat: restaurant.location?.coordinates?.[1]?.toString() || '',
-      lng: restaurant.location?.coordinates?.[0]?.toString() || ''
+      lng: restaurant.location?.coordinates?.[0]?.toString() || '',
+      sortOrder: (restaurant as any).sortOrder || 0,
+      isRecommended: (restaurant as any).isRecommended || false
     });
     setShowEditModal(true);
   };
@@ -558,29 +582,26 @@ const RestaurantManagement: React.FC = () => {
             {otpError && <p className="text-red-500 text-xs mb-2">❌ {otpError}</p>}
 
             {otpResult && (
-              <div className={`p-4 rounded-2xl border-2 ${
-                otpResult.isGenerated
-                  ? 'border-green-300 bg-green-50'
-                  : otpResult.isExpired ? 'border-red-200 bg-red-50' : 'border-blue-200 bg-blue-50'
-              }`}>
+              <div className={`p-4 rounded-2xl border-2 ${otpResult.isGenerated
+                ? 'border-green-300 bg-green-50'
+                : otpResult.isExpired ? 'border-red-200 bg-red-50' : 'border-blue-200 bg-blue-50'
+                }`}>
                 {/* Customer info */}
                 <p className="text-sm font-semibold text-gray-700 mb-2">
                   👤 {otpResult.customerName} &nbsp;·&nbsp; 📱 {otpResult.phone}
                 </p>
 
                 {/* Badge */}
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                  otpResult.isGenerated ? 'bg-green-200 text-green-800' : 'bg-blue-100 text-blue-700'
-                }`}>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${otpResult.isGenerated ? 'bg-green-200 text-green-800' : 'bg-blue-100 text-blue-700'
+                  }`}>
                   {otpResult.isGenerated ? '✨ Admin Generated OTP' : '📋 System OTP'}
                 </span>
 
                 {/* OTP Display */}
                 <div className="flex items-center gap-3 mt-3">
-                  <span className={`text-4xl font-mono font-bold tracking-[0.3em] ${
-                    otpResult.isGenerated ? 'text-green-700' :
+                  <span className={`text-4xl font-mono font-bold tracking-[0.3em] ${otpResult.isGenerated ? 'text-green-700' :
                     otpResult.isExpired ? 'text-red-500' : 'text-blue-700'
-                  }`}>
+                    }`}>
                     {otpResult.otp}
                   </span>
                   <button
@@ -592,14 +613,13 @@ const RestaurantManagement: React.FC = () => {
                 </div>
 
                 {/* Validity */}
-                <p className={`text-xs mt-2 font-semibold ${
-                  otpResult.isGenerated ? 'text-green-600' :
+                <p className={`text-xs mt-2 font-semibold ${otpResult.isGenerated ? 'text-green-600' :
                   otpResult.isExpired ? 'text-red-500' : 'text-blue-600'
-                }`}>
+                  }`}>
                   {otpResult.isGenerated
                     ? `⏳ 10 minutes valid — Jaldi customer ko batao!`
                     : otpResult.isExpired ? '⏰ Ye OTP expire ho gaya hai — Naya banao'
-                    : `✅ ${otpResult.timeRemaining}`
+                      : `✅ ${otpResult.timeRemaining}`
                   }
                 </p>
 
@@ -618,20 +638,19 @@ const RestaurantManagement: React.FC = () => {
       {/* ─── FILTER TABS ─────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-2 mb-5">
         {([
-          { key: 'all',      label: '🏪 Sabhi',            color: 'bg-gray-100 text-gray-700' },
-          { key: 'active',   label: '✅ Active (On)',       color: 'bg-green-100 text-green-700' },
-          { key: 'inactive', label: '⛔ Inactive (Off)',    color: 'bg-red-100 text-red-700' },
-          { key: 'live',     label: '🟢 Vendor Live',       color: 'bg-emerald-100 text-emerald-700' },
-          { key: 'offline',  label: '🔴 Vendor Offline',    color: 'bg-orange-100 text-orange-700' },
+          { key: 'all', label: '🏪 Sabhi', color: 'bg-gray-100 text-gray-700' },
+          { key: 'active', label: '✅ Active (On)', color: 'bg-green-100 text-green-700' },
+          { key: 'inactive', label: '⛔ Inactive (Off)', color: 'bg-red-100 text-red-700' },
+          { key: 'live', label: '🟢 Vendor Live', color: 'bg-emerald-100 text-emerald-700' },
+          { key: 'offline', label: '🔴 Vendor Offline', color: 'bg-orange-100 text-orange-700' },
         ] as const).map(tab => (
           <button
             key={tab.key}
             onClick={() => { setFilterTab(tab.key); setCurrentPage(1); }}
-            className={`px-3 py-1.5 rounded-full text-sm font-semibold border-2 transition ${
-              filterTab === tab.key
-                ? `${tab.color} border-current`
-                : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
-            }`}
+            className={`px-3 py-1.5 rounded-full text-sm font-semibold border-2 transition ${filterTab === tab.key
+              ? `${tab.color} border-current`
+              : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
+              }`}
           >
             {tab.label} <span className="ml-1 opacity-70">({counts[tab.key]})</span>
           </button>
@@ -670,9 +689,8 @@ const RestaurantManagement: React.FC = () => {
               const vendorIsLive = getVendorIsLive(restaurant);
               const vendorName = getVendorName(restaurant);
               return (
-                <div key={restaurant._id} className={`bg-white rounded-2xl shadow border overflow-hidden flex flex-col transition ${
-                  !restaurant.isActive ? 'border-red-100 opacity-80' : vendorIsLive ? 'border-green-100' : 'border-orange-50'
-                }`}>
+                <div key={restaurant._id} className={`bg-white rounded-2xl shadow border overflow-hidden flex flex-col transition ${!restaurant.isActive ? 'border-red-100 opacity-80' : vendorIsLive ? 'border-green-100' : 'border-orange-50'
+                  }`}>
                   {/* Restaurant Image */}
                   <div className="relative h-36 bg-gray-100 group">
                     {restaurant.image ? (
@@ -701,15 +719,13 @@ const RestaurantManagement: React.FC = () => {
                     {/* ─── STATUS BADGES ─── */}
                     <div className="absolute top-2 left-2 flex flex-col gap-1">
                       {/* Restaurant Active/Inactive */}
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full shadow ${
-                        restaurant.isActive ? 'bg-green-500 text-white' : 'bg-gray-700 text-white'
-                      }`}>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full shadow ${restaurant.isActive ? 'bg-green-500 text-white' : 'bg-gray-700 text-white'
+                        }`}>
                         {restaurant.isActive ? '✅ Active' : '⛔ Inactive'}
                       </span>
                       {/* Vendor Live/Offline */}
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full shadow ${
-                        vendorIsLive ? 'bg-emerald-400 text-white' : 'bg-red-500 text-white'
-                      }`}>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full shadow ${vendorIsLive ? 'bg-emerald-400 text-white' : 'bg-red-500 text-white'
+                        }`}>
                         {vendorIsLive ? '🟢 Vendor Live' : '🔴 Vendor Offline'}
                       </span>
                     </div>
@@ -731,39 +747,38 @@ const RestaurantManagement: React.FC = () => {
                       {restaurant.cuisine}
                     </span>
 
-                      {/* Action Buttons */}
-                      <div className="flex flex-wrap gap-2 mt-auto">
-                        {/* Edit Restaurant Details */}
-                        <button
-                          onClick={() => openEditRestaurant(restaurant)}
-                          className="flex-1 flex items-center justify-center gap-1 bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition active:scale-95"
-                        >
-                          <FaEdit /> Edit
-                        </button>
-                        {/* Menu Management */}
-                        <button
-                          onClick={() => openMenuModal(restaurant)}
-                          className="flex-1 flex items-center justify-center gap-1 bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition active:scale-95"
-                        >
-                          <FaUtensils /> Menu
-                        </button>
-                        
-                        {/* Offers Management */}
-                        <button
-                          onClick={() => openOffersModal(restaurant)}
-                          className="flex-1 flex items-center justify-center gap-1 bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition active:scale-95"
-                        >
-                          <FaGift /> Offers
-                        </button>
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap gap-2 mt-auto">
+                      {/* Edit Restaurant Details */}
+                      <button
+                        onClick={() => openEditRestaurant(restaurant)}
+                        className="flex-1 flex items-center justify-center gap-1 bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition active:scale-95"
+                      >
+                        <FaEdit /> Edit
+                      </button>
+                      {/* Menu Management */}
+                      <button
+                        onClick={() => openMenuModal(restaurant)}
+                        className="flex-1 flex items-center justify-center gap-1 bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition active:scale-95"
+                      >
+                        <FaUtensils /> Menu
+                      </button>
+
+                      {/* Offers Management */}
+                      <button
+                        onClick={() => openOffersModal(restaurant)}
+                        className="flex-1 flex items-center justify-center gap-1 bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded-xl text-sm font-semibold transition active:scale-95"
+                      >
+                        <FaGift /> Offers
+                      </button>
 
                       {/* Restaurant Active Toggle */}
                       <button
                         onClick={() => handleToggleActive(restaurant._id, !restaurant.isActive)}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                          restaurant.isActive
-                            ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                            : 'bg-green-50 text-green-700 hover:bg-green-100'
-                        }`}
+                        className={`px-3 py-2 rounded-xl text-xs font-semibold transition ${restaurant.isActive
+                          ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                          : 'bg-green-50 text-green-700 hover:bg-green-100'
+                          }`}
                         title={restaurant.isActive ? 'Restaurant ko Inactive karo' : 'Restaurant ko Active karo'}
                       >
                         {restaurant.isActive ? '⛔ Set Off' : '✅ Set On'}
@@ -772,11 +787,10 @@ const RestaurantManagement: React.FC = () => {
                       {/* Vendor Live Toggle */}
                       <button
                         onClick={() => handleVendorLiveToggle(restaurant)}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                          vendorIsLive
-                            ? 'bg-orange-50 text-orange-700 hover:bg-orange-100'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        }`}
+                        className={`px-3 py-2 rounded-xl text-xs font-semibold transition ${vendorIsLive
+                          ? 'bg-orange-50 text-orange-700 hover:bg-orange-100'
+                          : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
                         title={vendorIsLive ? 'Vendor ko Offline karo' : 'Vendor ko Live karo'}
                       >
                         {vendorIsLive ? '🔴 Go Offline' : '🟢 Go Live'}
@@ -792,6 +806,19 @@ const RestaurantManagement: React.FC = () => {
                           <FaTrash />
                         </button>
                       )}
+                    </div>
+                    <div className="mt-2.5 pt-2.5 border-t border-gray-100 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-gray-500">Delivery Zone</span>
+                      <select
+                        className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white text-gray-800 focus:ring-1 focus:ring-orange-400 outline-none"
+                        value={typeof restaurant.zoneId === 'object' ? (restaurant.zoneId?._id || '') : (restaurant.zoneId || '')}
+                        onChange={(e) => handleAssignRestaurantZone(restaurant._id, e.target.value)}
+                      >
+                        <option value="">Unassigned</option>
+                        {zones.map((z) => (
+                          <option key={z._id} value={z._id}>{z.name} ({z.code})</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -820,7 +847,7 @@ const RestaurantManagement: React.FC = () => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex z-50 items-center justify-center p-4">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <div className="flex items-center justify-between p-5 border-b">
-              <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2"><FaStore className="text-orange-500"/> Edit Restaurant</h3>
+              <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2"><FaStore className="text-orange-500" /> Edit Restaurant</h3>
               <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600"><FaTimes /></button>
             </div>
             <div className="p-5 space-y-4">
@@ -832,15 +859,39 @@ const RestaurantManagement: React.FC = () => {
                   onChange={e => setEditForm({ ...editForm, name: e.target.value })}
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Cuisine</label>
-                <input
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-400 focus:outline-none"
-                  value={editForm.cuisine}
-                  onChange={e => setEditForm({ ...editForm, cuisine: e.target.value })}
-                />
-              </div>
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Cuisine</label>
+                  <input
+                    className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-400 focus:outline-none"
+                    value={editForm.cuisine}
+                    onChange={e => setEditForm({ ...editForm, cuisine: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Display Order</label>
+                  <input
+                    type="number"
+                    className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-400 focus:outline-none"
+                    placeholder="e.g. 1"
+                    value={editForm.sortOrder}
+                    onChange={e => setEditForm({ ...editForm, sortOrder: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center">
+                <input
+                  type="checkbox"
+                  id="isRecommended"
+                  checked={editForm.isRecommended}
+                  onChange={e => setEditForm({ ...editForm, isRecommended: e.target.checked })}
+                  className="w-4 h-4 text-orange-500 rounded focus:ring-orange-400"
+                />
+                <label htmlFor="isRecommended" className="ml-2 block text-sm font-bold text-gray-700">
+                  Gaon Zaika Recommends 🌟
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">Latitude</label>
                   <input
@@ -1178,7 +1229,7 @@ const RestaurantManagement: React.FC = () => {
                     <input className="w-full border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-purple-400"
                       value={offerForm.description} onChange={e => setOfferForm(f => ({ ...f, description: e.target.value }))} placeholder="e.g. On orders above ₹200" />
                   </div>
-                  
+
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Offer Type</label>
                     <select className="w-full border rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-400"
@@ -1191,7 +1242,7 @@ const RestaurantManagement: React.FC = () => {
                       <option value="free_item">Free Item</option>
                     </select>
                   </div>
-                  
+
                   {offerForm.type !== 'free_delivery' && offerForm.type !== 'bogo' && offerForm.type !== 'buy_2_get_1' && offerForm.type !== 'free_item' && (
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Value (₹ or %)</label>
@@ -1205,7 +1256,7 @@ const RestaurantManagement: React.FC = () => {
                     <input type="number" min="0" className="w-full border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-purple-400"
                       value={offerForm.minOrder} onChange={e => setOfferForm(f => ({ ...f, minOrder: Number(e.target.value) }))} />
                   </div>
-                  
+
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Banner Color</label>
                     <input type="color" className="w-full h-9 rounded-xl border cursor-pointer"

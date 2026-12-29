@@ -10,6 +10,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { adminAPI } from '../../services/api';
+import Toast from './Toast';
 
 interface Customer {
   _id: string;
@@ -29,6 +30,7 @@ const CustomerManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isToggling, setIsToggling] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [toast, setToast] = useState<{ message: string; type?: 'success' | 'error' } | null>(null);
   const itemsPerPage = 20;
 
   useEffect(() => {
@@ -62,9 +64,10 @@ const CustomerManagement = () => {
         setCustomers(customers.map(c => 
           c._id === id ? { ...c, isActive: !currentStatus } : c
         ));
+        setToast({ message: !currentStatus ? 'Customer activated' : 'Customer suspended', type: 'success' });
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update customer status');
+      setToast({ message: err.response?.data?.message || 'Failed to update customer status', type: 'error' });
     } finally {
       setIsToggling(null);
     }
@@ -83,7 +86,8 @@ const CustomerManagement = () => {
   const paginatedCustomers = filteredCustomers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="p-4 md:p-7 bg-[#F6F7F9] min-h-screen space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>

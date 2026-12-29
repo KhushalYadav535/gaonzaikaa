@@ -1,3 +1,125 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #ffffff;
+    color: #1c1917;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .font-display {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .font-serif-accent {
+    font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
+  }
+}
+
+/* Smooth horizontal food-tag marquee */
+@keyframes gz-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.gz-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: gz-marquee 28s linear infinite;
+}
+
+.gz-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz-marquee-track {
+    animation: none;
+  }
+}
+
+/* Fast, GPU-composited sheen across the giant footer wordmark (zero text repaint) */
+@keyframes gz-wordmark-sheen {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translate3d(420%, 0, 0) skewX(-18deg);
+  }
+}
+
+.gz-footer-wordmark-fill {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 110, 32, 0.72) 0%,
+    rgba(252, 128, 25, 0.36) 58%,
+    rgba(234, 88, 12, 0.22) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px rgba(234, 88, 12, 0.42);
+}
+
+.gz-footer-wordmark-zaika {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 82, 0, 0.82) 0%,
+    rgba(252, 128, 25, 0.44) 55%,
+    rgba(12, 131, 31, 0.40) 100%
+  );
+  -webkit-text-stroke: 1.5px rgba(234, 88, 12, 0.48);
+}
+
+.gz-footer-letter-active {
+  background-image: linear-gradient(135deg, #FF5200 0%, #FC8019 60%, #EA580C 100%) !important;
+  -webkit-text-stroke: 1.5px rgba(234, 88, 12, 0.75) !important;
+}
+
+.gz-footer-letter-active-zaika {
+  background-image: linear-gradient(135deg, #FC8019 0%, #FF5200 45%, #0C831F 100%) !important;
+  -webkit-text-stroke: 1.5px rgba(12, 131, 31, 0.5) !important;
+}
+
+.gz-footer-sheen-band {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 243, 232, 0) 0%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(255, 243, 232, 0) 100%
+  );
+  animation: gz-wordmark-sheen 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz-footer-sheen-band {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Lenis smooth scroll baseline */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}

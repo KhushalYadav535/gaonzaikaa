@@ -72,7 +72,7 @@ const DummyDashboard: React.FC = () => {
         }
 
         // Generate fake 7-day chart data
-        const fakeChartData = [];
+        const fakeChartData: Array<{ date: string; orders: number; revenue: number }> = [];
         let curRev = 35000;
         let curOrd = 300;
         for (let i = 6; i >= 0; i--) {
@@ -87,7 +87,7 @@ const DummyDashboard: React.FC = () => {
         }
 
         // Map real restaurants to fake high revenues
-        const fakeTopRestaurants = realRestaurants.slice(0, 5).map((r: any, idx) => {
+        const fakeTopRestaurants = realRestaurants.slice(0, 5).map((r: any, idx: number) => {
           let addrString = 'Local City';
           if (r.address) {
             if (typeof r.address === 'string') addrString = r.address;
@@ -103,7 +103,15 @@ const DummyDashboard: React.FC = () => {
         });
 
         // Generate some fake recent orders using real restaurant names
-        const fakeRecentOrders = [];
+        const fakeRecentOrders: Array<{
+          _id: string;
+          orderId: string;
+          customerInfo: { name: string };
+          restaurantId: { name: string };
+          totalAmount: number;
+          status: string;
+          createdAt: string;
+        }> = [];
         for (let i = 0; i < 5; i++) {
           const r = realRestaurants[i % realRestaurants.length];
           fakeRecentOrders.push({
@@ -145,7 +153,12 @@ const DummyDashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen pb-24">
+    <div className="p-6 md:p-8 bg-[#F6F7F9] min-h-screen pb-24">
+      <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong>DEMO PREVIEW:</strong> This page displays synthetic placeholder figures for visual presentation only. Use <strong>Dashboard</strong> or <strong>Analytics</strong> for real MongoDB metrics.
+        </span>
+      </div>
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
         <div>

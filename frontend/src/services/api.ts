@@ -87,61 +87,18 @@ export const adminAPI = {
   // Users
   getUsers: (params?: { role?: string; limit?: number; page?: number }) =>
     api.get('/admin/users', { params }),
-  getAdminStats: (adminId: string) =>
-    api.get(`/admin/stats/${adminId}`),
-
-  // Marketing
-  sendBroadcastNotification: (data: any) =>
-    api.post('/admin/marketing/push-notification', data),
-  getBroadcastNotifications: () =>
-    api.get('/admin/marketing/push-notifications-history'),
-
   getUserStats: (id: string, role: string) =>
     api.get(`/admin/users/${id}/stats`, { params: { role } }),
   updateUser: (id: string, data: any) =>
     api.put(`/admin/users/${id}`, data),
-  deleteUser: (id: string, role: string) => {
-    console.log(`Deleting user with ID: ${id}, role: ${role}`);
-    
-    // Try different request formats to see which one works
-    const requestConfig = {
-      method: 'DELETE',
-      url: `/admin/users/${id}`,
+  deleteUser: (id: string, role: string) =>
+    api.delete(`/admin/users/${id}`, {
       data: { role },
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        'Accept': 'application/json',
       },
-      validateStatus: (status: number) => {
-        // Log all responses for debugging
-        console.log(`Delete request status: ${status}`);
-        return status < 500; // Don't throw on server errors, let us handle them
-      }
-    };
-    
-    console.log('Delete request config:', requestConfig);
-    
-    return api.delete(`/admin/users/${id}`, { 
-      data: { role },
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      validateStatus: (status: number) => {
-        console.log(`Delete request status: ${status}`);
-        return status < 500;
-      }
-    });
-  },
-  
-  // Fallback delete method using POST
-  deleteUserPost: (id: string, role: string) => {
-    console.log(`Deleting user with ID: ${id}, role: ${role} using POST method`);
-    return api.post(`/admin/users/${id}/delete`, { 
-      role,
-      action: 'delete'
-    });
-  },
+    }),
 
   // ─── NEW ADMIN APIS ───────────────────────────────────────────────────────
 
@@ -206,13 +163,59 @@ export const adminAPI = {
   updateOffer: (id: string, data: any) => api.put(`/admin/offers/${id}`, data),
   deleteOffer: (id: string) => api.delete(`/admin/offers/${id}`),
 
-  getBanners: () => api.get('/admin/banners'),
-  createBanner: (data: any) => api.post('/admin/banners', data),
-  updateBanner: (id: string, data: any) => api.put(`/admin/banners/${id}`, data),
-  deleteBanner: (id: string) => api.delete(`/admin/banners/${id}`),
+  getBanners: () => api.get('/banners/admin'),
+  createBanner: (data: FormData | Record<string, unknown>) =>
+    api.post('/banners/admin', data, data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined),
+  updateBanner: (id: string, data: FormData | Record<string, unknown>) =>
+    api.put(`/banners/admin/${id}`, data, data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined),
+  deleteBanner: (id: string) => api.delete(`/banners/admin/${id}`),
+
+  // ─── GAON MART (GROCERY) ────────────────────────────────────────────
+  getGroceryCategories: () => api.get('/grocery/admin/categories'),
+  createGroceryCategory: (data: FormData) =>
+    api.post('/grocery/admin/categories', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  updateGroceryCategory: (id: string, data: FormData) =>
+    api.put(`/grocery/admin/categories/${id}`, data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  deleteGroceryCategory: (id: string) => api.delete(`/grocery/admin/categories/${id}`),
+
+  getGroceryItems: () => api.get('/grocery/admin/items'),
+  createGroceryItem: (data: FormData) =>
+    api.post('/grocery/admin/items', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  updateGroceryItem: (id: string, data: FormData) =>
+    api.put(`/grocery/admin/items/${id}`, data, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  deleteGroceryItem: (id: string) => api.delete(`/grocery/admin/items/${id}`),
 
   // ─── LIVE TRACKING ──────────────────────────────────────────────────
   getDeliveryLocations: () => api.get('/admin/delivery-locations'),
+
+  // ─── SUPPORT TICKETS (Backed by MongoDB SupportTicket model) ────────
+  getSupportTickets: (status?: string) =>
+    api.get('/admin/support', { params: status && status !== 'all' ? { status } : undefined }),
+  updateSupportTicket: (id: string, data: { status?: 'open' | 'in_progress' | 'closed'; adminReply?: string }) =>
+    api.patch(`/admin/support/${id}`, data),
+  deleteSupportTicket: (id: string) => api.delete(`/admin/support/${id}`),
+
+  // ─── HYPERLOCAL ZONES & CITY LAUNCH ─────────────────────────────────
+  getZones: () => api.get('/admin/zones'),
+  createZone: (data: any) => api.post('/admin/zones', data),
+  updateZone: (id: string, data: any) => api.put(`/admin/zones/${id}`, data),
+  updateZoneStatus: (id: string, status: 'draft' | 'coming_soon' | 'live' | 'paused', force = false) =>
+    api.patch(`/admin/zones/${id}/status`, { status, force }),
+  toggleZoneServices: (
+    id: string,
+    data: { foodEnabled?: boolean; martEnabled?: boolean; foodRadiusKm?: number | null; martRadiusKm?: number | null }
+  ) => api.patch(`/admin/zones/${id}/services`, data),
+  deleteZone: (id: string) => api.delete(`/admin/zones/${id}`),
+  getZoneReadiness: (id: string) => api.get(`/admin/zones/${id}/readiness`),
+  autoAssignZones: () => api.post('/admin/zones/auto-assign'),
+  assignRestaurantZone: (restaurantId: string, zoneId: string | null) =>
+    api.patch('/admin/zones/assign-restaurant', { restaurantId, zoneId }),
+  assignRiderZone: (deliveryPersonId: string, zoneId: string | null) =>
+    api.patch('/admin/zones/assign-rider', { deliveryPersonId, zoneId }),
+  getRecommendedRiders: (zoneId: string, params?: { lat?: number; lng?: number }) =>
+    api.get(`/admin/zones/${zoneId}/recommended-riders`, { params }),
+  checkZoneServiceability: (lat: number, lng: number) =>
+    api.get('/zones/check', { params: { lat, lng } }),
 
   // ─── DISPUTES & REFUNDS ─────────────────────────────────────────────
   getDisputes: () => api.get('/admin/disputes'),
@@ -283,98 +286,14 @@ export const adminAPI = {
 };
 
 
-// Auth API endpoints
+// Auth API endpoints (matched to real backend /api/auth/* routes)
 export const authAPI = {
-  // Customer registration
-  registerCustomer: (data: any) => api.post('/auth/register', data),
-  
-  // Customer login
-  loginCustomer: (data: any) => api.post('/auth/login', data),
-  
-  // Vendor registration
+  registerCustomer: (data: any) => api.post('/auth/customer/register', data),
+  loginCustomer: (data: any) => api.post('/auth/customer/login', data),
   registerVendor: (data: any) => api.post('/auth/vendor/register', data),
-  
-  // Vendor login
   loginVendor: (data: any) => api.post('/auth/vendor/login', data),
-  
-  // Delivery person registration
   registerDelivery: (data: any) => api.post('/auth/delivery/register', data),
-  
-  // Delivery person login
   loginDelivery: (data: any) => api.post('/auth/delivery/login', data),
-};
-
-// Restaurant API endpoints
-export const restaurantAPI = {
-  // Get all restaurants
-  getAll: (params?: any) => api.get('/restaurants', { params }),
-  
-  // Get restaurant by ID
-  getById: (id: string) => api.get(`/restaurants/${id}`),
-  
-  // Get nearby restaurants
-  getNearby: (params: { latitude: number; longitude: number; radius?: number }) =>
-    api.get('/restaurants/nearby', { params }),
-};
-
-// Order API endpoints
-export const orderAPI = {
-  // Create new order
-  create: (data: any) => api.post('/orders', data),
-  
-  // Get orders
-  getAll: (params?: any) => api.get('/orders', { params }),
-  
-  // Get order by ID
-  getById: (id: string) => api.get(`/orders/${id}`),
-  
-  // Update order status
-  updateStatus: (id: string, status: string) =>
-    api.patch(`/orders/${id}/status`, { status }),
-};
-
-// Customer API endpoints
-export const customerAPI = {
-  // Get customer profile
-  getProfile: () => api.get('/customers/profile'),
-  
-  // Update customer profile
-  updateProfile: (data: any) => api.patch('/customers/profile', data),
-  
-  // Get customer orders
-  getOrders: () => api.get('/customers/orders'),
-};
-
-// Vendor API endpoints
-export const vendorAPI = {
-  // Get vendor profile
-  getProfile: () => api.get('/vendor/profile'),
-  
-  // Update vendor profile
-  updateProfile: (data: any) => api.patch('/vendor/profile', data),
-  
-  // Get vendor orders
-  getOrders: () => api.get('/vendor/orders'),
-  
-  // Update order status
-  updateOrderStatus: (orderId: string, status: string) =>
-    api.patch(`/vendor/orders/${orderId}/status`, { status }),
-};
-
-// Delivery API endpoints
-export const deliveryAPI = {
-  // Get delivery person profile
-  getProfile: () => api.get('/delivery/profile'),
-  
-  // Update delivery person profile
-  updateProfile: (data: any) => api.patch('/delivery/profile', data),
-  
-  // Get assigned orders
-  getAssignedOrders: () => api.get('/delivery/orders'),
-  
-  // Update order status
-  updateOrderStatus: (orderId: string, status: string) =>
-    api.patch(`/delivery/orders/${orderId}/status`, { status }),
 };
 
 export default api;

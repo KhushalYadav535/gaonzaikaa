@@ -115,7 +115,7 @@ const RestaurantOnboarding: React.FC = () => {
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-3xl font-bold flex items-center gap-3 text-amber-900"><FaClipboardCheck /> Onboarding Management</h2>
+        <h2 className="text-3xl font-bold flex items-center gap-3 text-gray-900"><FaClipboardCheck /> Onboarding Management</h2>
         <div className="flex gap-2">
           <button onClick={() => setView('table')} className={`p-2 rounded ${view === 'table' ? 'bg-orange-200 text-orange-800' : 'bg-gray-100 text-gray-500'} transition`} title="Table View"><FaThList /></button>
           <button onClick={() => setView('card')} className={`p-2 rounded ${view === 'card' ? 'bg-orange-200 text-orange-800' : 'bg-gray-100 text-gray-500'} transition`} title="Card View"><FaThLarge /></button>

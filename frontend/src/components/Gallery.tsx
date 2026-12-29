@@ -1,151 +1,159 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const Gallery = () => {
-  const [selectedImage, setSelectedImage] = useState<number | null>(null);
+interface GalleryImage {
+  src: string;
+  alt: string;
+  category: 'food' | 'kitchen';
+}
 
-  const images = [
-    {
-      src: 'https://images.pexels.com/photos/1603901/pexels-photo-1603901.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Traditional Thali',
-      category: 'food'
-    },
-    {
-      src: 'https://images.pexels.com/photos/3338681/pexels-photo-3338681.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Village Kitchen',
-      category: 'kitchen'
-    },
-    {
-      src: 'https://images.pexels.com/photos/5560763/pexels-photo-5560763.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Fresh Roti',
-      category: 'food'
-    },
-    {
-      src: 'https://images.pexels.com/photos/6210747/pexels-photo-6210747.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Dal Baati Churma',
-      category: 'food'
-    },
+const images: GalleryImage[] = [
+  { src: 'https://images.pexels.com/photos/1603901/pexels-photo-1603901.jpeg?auto=compress&cs=tinysrgb&w=900', alt: 'Traditional Village Thali', category: 'food' },
+  { src: 'https://images.pexels.com/photos/3338681/pexels-photo-3338681.jpeg?auto=compress&cs=tinysrgb&w=900', alt: 'Clay-Stove Kitchen Craft', category: 'kitchen' },
+  { src: 'https://images.pexels.com/photos/5560763/pexels-photo-5560763.jpeg?auto=compress&cs=tinysrgb&w=900', alt: 'Fresh Tandoori Flatbreads', category: 'food' },
+  { src: 'https://images.pexels.com/photos/6210747/pexels-photo-6210747.jpeg?auto=compress&cs=tinysrgb&w=900', alt: 'Dal Baati Churma Feast', category: 'food' },
+  { src: 'https://images.pexels.com/photos/2474661/pexels-photo-2474661.jpeg?auto=compress&cs=tinysrgb&w=900', alt: 'Stuffed Parathas & Curd', category: 'food' },
+  { src: 'https://images.pexels.com/photos/723198/pexels-photo-723198.jpeg?auto=compress&cs=tinysrgb&w=900', alt: 'Aromatic Basmati & Spices', category: 'kitchen' },
+];
 
-    {
-      src: 'https://images.pexels.com/photos/1603901/pexels-photo-1603901.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Spices and Ingredients',
-      category: 'kitchen'
-    },
-    {
-      src: 'https://images.pexels.com/photos/3338681/pexels-photo-3338681.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Village Cooking',
-      category: 'kitchen'
-    },
-    {
-      src: 'https://images.pexels.com/photos/5560763/pexels-photo-5560763.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Traditional Sweets',
-      category: 'food'
-    },
-    {
-      src: 'https://images.pexels.com/photos/6210747/pexels-photo-6210747.jpeg?auto=compress&cs=tinysrgb&w=800',
-      alt: 'Village Ambience',
-      category: 'kitchen'
-    }
-  ];
+const Gallery: React.FC = () => {
+  const [filter, setFilter] = useState<'all' | 'food' | 'kitchen'>('all');
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const visible = filter === 'all' ? images : images.filter((i) => i.category === filter);
 
-  const openModal = (index: number) => {
-    setSelectedImage(index);
-  };
-
-  const closeModal = () => {
-    setSelectedImage(null);
-  };
-
-  const nextImage = () => {
-    if (selectedImage !== null) {
-      setSelectedImage((selectedImage + 1) % images.length);
-    }
-  };
-
-  const prevImage = () => {
-    if (selectedImage !== null) {
-      setSelectedImage(selectedImage === 0 ? images.length - 1 : selectedImage - 1);
-    }
-  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (selectedIndex === null) return;
+      if (e.key === 'Escape') setSelectedIndex(null);
+      if (e.key === 'ArrowRight') setSelectedIndex((i) => (i === null ? null : (i + 1) % visible.length));
+      if (e.key === 'ArrowLeft') setSelectedIndex((i) => (i === null ? null : (i - 1 + visible.length) % visible.length));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedIndex, visible.length]);
 
   return (
-    <section id="gallery" className="py-20 bg-gradient-to-b from-orange-50 to-green-50">
+    <section id="gallery" className="py-16 sm:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-amber-800 mb-6">
-            Gallery
-          </h1>
-          <p className="text-xl text-amber-600 max-w-2xl mx-auto">
-            Explore our dishes and the aroma of village kitchen
-          </p>
-        </div>
-
-        {/* Masonry Grid */}
-        <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
-          {images.map((image, index) => (
-            <div 
-              key={index}
-              className="break-inside-avoid cursor-pointer group relative overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300"
-              onClick={() => openModal(index)}
-            >
-              <img 
-                src={image.src} 
-                alt={image.alt}
-                className="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-300 flex items-center justify-center">
-                <div className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-center">
-                  <p className="text-lg font-semibold mb-2">{image.alt}</p>
-                  <p className="text-sm capitalize">
-                    {image.category === 'food' ? '🍛 Food' : '👩‍🍳 Kitchen'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Modal */}
-        {selectedImage !== null && (
-          <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4">
-            <div className="relative max-w-4xl max-h-full">
-              <button
-                onClick={closeModal}
-                className="absolute top-4 right-4 text-white hover:text-orange-400 z-10"
-              >
-                <X className="h-8 w-8" />
-              </button>
-              
-              <button
-                onClick={prevImage}
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:text-orange-400 z-10"
-              >
-                <ChevronLeft className="h-8 w-8" />
-              </button>
-              
-              <button
-                onClick={nextImage}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:text-orange-400 z-10"
-              >
-                <ChevronRight className="h-8 w-8" />
-              </button>
-              
-              <img 
-                src={images[selectedImage].src} 
-                alt={images[selectedImage].alt}
-                className="max-w-full max-h-full object-contain rounded-lg"
-              />
-              
-              <div className="absolute bottom-4 left-4 text-white">
-                <p className="text-lg font-semibold">{images[selectedImage].alt}</p>
-                <p className="text-sm">
-                  {selectedImage + 1} of {images.length}
-                </p>
-              </div>
-            </div>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-[#FC8019] bg-[#FFF4EB] px-3 py-1 rounded-full mb-2">
+              Food Gallery
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900">
+              Fresh plates from our kitchens
+            </h2>
           </div>
-        )}
+
+          <div className="flex items-center gap-2">
+            {([
+              { id: 'all', label: 'All Photos' },
+              { id: 'food', label: 'Dishes' },
+              { id: 'kitchen', label: 'Kitchens' },
+            ] as const).map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => { setFilter(tab.id); setSelectedIndex(null); }}
+                className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+                  filter === tab.id
+                    ? 'bg-[#FC8019] text-white shadow-sm'
+                    : 'bg-gray-100 text-gray-700 hover:bg-[#FFF4EB] hover:text-[#FC8019]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <AnimatePresence>
+            {visible.map((image, idx) => (
+              <motion.button
+                key={image.alt}
+                layout
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                onClick={() => setSelectedIndex(idx)}
+                className="group bg-white rounded-3xl border border-gray-200 p-2 shadow-sm hover:shadow-xl transition text-left overflow-hidden"
+              >
+                <div className="relative h-60 rounded-2xl overflow-hidden bg-orange-50">
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="px-2 py-3 flex items-center justify-between">
+                  <span className="font-extrabold text-sm text-gray-900">{image.alt}</span>
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF4EB] text-[#C2410C] capitalize">
+                    {image.category}
+                  </span>
+                </div>
+              </motion.button>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       </div>
+
+      {/* Light-Theme Frosted Lightbox Modal */}
+      <AnimatePresence>
+        {selectedIndex !== null && visible[selectedIndex] && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedIndex(null)}
+            className="fixed inset-0 z-[100] bg-white/92 backdrop-blur-xl flex items-center justify-center p-4"
+          >
+            <button
+              onClick={() => setSelectedIndex(null)}
+              aria-label="Close"
+              className="absolute top-5 right-5 w-11 h-11 rounded-full bg-gray-100 hover:bg-orange-100 text-gray-800 flex items-center justify-center shadow"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setSelectedIndex((selectedIndex - 1 + visible.length) % visible.length); }}
+              aria-label="Previous"
+              className="absolute left-4 sm:left-8 w-11 h-11 rounded-full bg-white border border-gray-200 hover:bg-orange-50 text-gray-800 flex items-center justify-center shadow"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setSelectedIndex((selectedIndex + 1) % visible.length); }}
+              aria-label="Next"
+              className="absolute right-4 sm:right-8 w-11 h-11 rounded-full bg-white border border-gray-200 hover:bg-orange-50 text-gray-800 flex items-center justify-center shadow"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            <motion.div
+              key={visible[selectedIndex].alt}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-3xl w-full bg-white rounded-3xl p-3 border border-gray-200 shadow-2xl space-y-3"
+            >
+              <img
+                src={visible[selectedIndex].src}
+                alt={visible[selectedIndex].alt}
+                className="w-full max-h-[68vh] object-cover rounded-2xl"
+              />
+              <div className="px-2 pb-1 flex items-center justify-between">
+                <div className="text-lg font-extrabold text-gray-900">{visible[selectedIndex].alt}</div>
+                <span className="text-xs font-bold text-gray-500">
+                  {selectedIndex + 1} / {visible.length}
+                </span>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

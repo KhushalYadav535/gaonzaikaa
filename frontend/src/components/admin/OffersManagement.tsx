@@ -3,16 +3,19 @@ import { adminAPI } from '../../services/api';
 import Toast from './Toast';
 import { FaGift, FaPlus, FaEdit, FaTrash, FaTimes, FaToggleOn, FaToggleOff, FaPercent, FaTruck, FaRupeeSign, FaTag } from 'react-icons/fa';
 
+type OfferType = 'percentage' | 'flat' | 'free_delivery' | 'bogo' | 'buy_2_get_1' | 'free_item' | 'custom';
+
 interface Offer {
   _id: string;
   title: string;
   description: string;
-  type: 'percentage' | 'flat' | 'free_delivery' | 'bogo' | 'free_item';
+  type: OfferType;
   value: number;
   minOrder: number;
   maxDiscount?: number;
   restaurantId?: { _id: string; name: string } | null;
   backgroundColor: string;
+  customLabel?: string;
   validFrom: string;
   validTo: string;
   isActive: boolean;
@@ -37,7 +40,7 @@ const BG_COLORS = [
 ];
 
 const defaultForm = {
-  title: '', description: '', type: 'percentage' as const,
+  title: '', description: '', type: 'percentage' as OfferType,
   value: 20, minOrder: 0, maxDiscount: undefined as number | undefined,
   restaurantId: '', backgroundColor: '#FF5722', customLabel: '',
   validFrom: '', validTo: '', isActive: true, displayOrder: 0,
@@ -156,7 +159,7 @@ const OffersManagement: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-3xl font-bold text-amber-900 flex items-center gap-3">
+          <h2 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
             <FaGift className="text-orange-500" /> Offers & Banners
           </h2>
           <p className="text-gray-500 text-sm mt-1">Create offers that appear as banners in the customer app</p>

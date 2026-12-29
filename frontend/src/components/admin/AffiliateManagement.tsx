@@ -258,7 +258,7 @@ const AffiliateManagement: React.FC = () => {
     <div className="p-6 md:p-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-3xl font-bold text-amber-900 flex items-center gap-3">
+        <h2 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
           <FaHandshake className="text-orange-500" /> Affiliate Program
         </h2>
         <button

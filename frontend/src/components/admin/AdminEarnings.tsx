@@ -90,7 +90,7 @@ const AdminEarnings: React.FC = () => {
   return (
     <div className="p-4 md:p-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-        <h1 className="text-3xl font-bold text-amber-900 mb-4 md:mb-0">
+        <h1 className="text-3xl font-bold text-gray-900 mb-4 md:mb-0">
           <FaMoneyBillWave className="inline mr-3 text-purple-600" />
           Admin Earnings
         </h1>

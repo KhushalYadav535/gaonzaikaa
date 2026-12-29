@@ -11,7 +11,9 @@ export default function SystemSettings() {
     isPeakHoursActive: false,
     deliveryCharge: 8,
     customerDeliveryFee: 20,
-    freeDeliveryThreshold: 0
+    freeDeliveryThreshold: 0,
+    deliveryRadius: 10,
+    tieredDeliveryFees: [] as { minDistance: number, maxDistance: number, fee: number }[]
   });
   
   const [loading, setLoading] = useState(true);
@@ -140,6 +142,103 @@ export default function SystemSettings() {
                   onChange={e => setConfig({...config, freeDeliveryThreshold: Number(e.target.value)})}
                 />
               </div>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Maximum Delivery Radius (km)
+              </label>
+              <div className="text-xs text-gray-500 mb-2">Customers beyond this distance will not see restaurants in their area.</div>
+              <div className="relative md:w-1/2">
+                <input 
+                  type="number" 
+                  min="1"
+                  step="0.1"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                  value={config.deliveryRadius}
+                  onChange={e => setConfig({...config, deliveryRadius: Number(e.target.value)})}
+                />
+              </div>
+            </div>
+
+            {/* Tiered Delivery Fees */}
+            <div className="md:col-span-2">
+              <div className="flex justify-between items-center mb-2">
+                <label className="block text-sm font-medium text-gray-700">Tiered Delivery Fees (Optional)</label>
+                <button
+                  type="button"
+                  onClick={() => setConfig({...config, tieredDeliveryFees: [...config.tieredDeliveryFees, { minDistance: 0, maxDistance: 5, fee: 20 }]})}
+                  className="text-sm bg-blue-50 text-blue-600 px-3 py-1 rounded-md font-medium hover:bg-blue-100"
+                >
+                  + Add Tier
+                </button>
+              </div>
+              <div className="text-xs text-gray-500 mb-3">If added, this overrides the default per km calculation.</div>
+              
+              {config.tieredDeliveryFees.length === 0 ? (
+                <div className="text-sm text-gray-400 italic bg-gray-50 p-3 rounded-lg border border-dashed border-gray-200">
+                  No tiers configured. The system will use standard per-km calculations.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {config.tieredDeliveryFees.map((tier, idx) => (
+                    <div key={idx} className="flex flex-wrap items-center gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
+                      <div>
+                        <span className="text-xs text-gray-500 block">Min (km)</span>
+                        <input 
+                          type="number" 
+                          className="w-20 border rounded p-1 text-sm" 
+                          value={tier.minDistance} 
+                          onChange={e => {
+                            const newTiers = [...config.tieredDeliveryFees];
+                            newTiers[idx].minDistance = Number(e.target.value);
+                            setConfig({...config, tieredDeliveryFees: newTiers});
+                          }} 
+                        />
+                      </div>
+                      <span className="mt-4 text-gray-400">-</span>
+                      <div>
+                        <span className="text-xs text-gray-500 block">Max (km)</span>
+                        <input 
+                          type="number" 
+                          className="w-20 border rounded p-1 text-sm" 
+                          value={tier.maxDistance} 
+                          onChange={e => {
+                            const newTiers = [...config.tieredDeliveryFees];
+                            newTiers[idx].maxDistance = Number(e.target.value);
+                            setConfig({...config, tieredDeliveryFees: newTiers});
+                          }} 
+                        />
+                      </div>
+                      <span className="mt-4 font-bold">=</span>
+                      <div>
+                        <span className="text-xs text-gray-500 block">Fee (₹)</span>
+                        <input 
+                          type="number" 
+                          className="w-24 border rounded p-1 text-sm font-medium" 
+                          value={tier.fee} 
+                          onChange={e => {
+                            const newTiers = [...config.tieredDeliveryFees];
+                            newTiers[idx].fee = Number(e.target.value);
+                            setConfig({...config, tieredDeliveryFees: newTiers});
+                          }} 
+                        />
+                      </div>
+                      <button 
+                        type="button" 
+                        className="mt-4 ml-auto text-red-500 hover:text-red-700"
+                        onClick={() => {
+                          const newTiers = [...config.tieredDeliveryFees];
+                          newTiers.splice(idx, 1);
+                          setConfig({...config, tieredDeliveryFees: newTiers});
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* ── Live Customer Preview ─────────────────────────────────── */}

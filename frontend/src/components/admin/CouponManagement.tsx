@@ -3,11 +3,13 @@ import { adminAPI } from '../../services/api';
 import Toast from './Toast';
 import { FaGift, FaPlus, FaEdit, FaTrash, FaTimes, FaCheck, FaToggleOn, FaToggleOff } from 'react-icons/fa';
 
+type CouponType = 'percentage' | 'flat' | 'free_delivery' | 'bogo' | 'buy_2_get_1' | 'free_item' | 'custom';
+
 interface Coupon {
   _id: string;
   code: string;
   description: string;
-  type: 'percentage' | 'flat' | 'free_delivery' | 'free_item';
+  type: CouponType;
   discount: number;
   maxDiscount?: number;
   minOrder: number;
@@ -24,7 +26,7 @@ interface Coupon {
 }
 
 const defaultForm = {
-  code: '', description: '', type: 'percentage' as const,
+  code: '', description: '', type: 'percentage' as CouponType,
   discount: 10, maxDiscount: undefined as number | undefined,
   minOrder: 0, usageLimit: 100, customLabel: '',
   validFrom: '', validTo: '', isActive: true,
@@ -135,7 +137,7 @@ const CouponManagement: React.FC = () => {
   return (
     <div className="p-6 md:p-8">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-3xl font-bold text-amber-900 flex items-center gap-3"><FaGift /> Coupon Management</h2>
+        <h2 className="text-3xl font-bold text-gray-900 flex items-center gap-3"><FaGift /> Coupon Management</h2>
         <button onClick={openCreate} className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl font-semibold shadow transition active:scale-95">
           <FaPlus /> Add Coupon
         </button>

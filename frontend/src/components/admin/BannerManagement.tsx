@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { adminAPI } from '../../services/api';
-import { FaImage, FaPlus, FaEdit, FaTrash, FaCheckCircle, FaTimes, FaLink } from 'react-icons/fa';
+import { FaImage, FaPlus, FaEdit, FaTrash, FaTimes, FaLink } from 'react-icons/fa';
 
 interface Banner {
   _id: string;
   title: string;
   imageUrl: string;
-  targetLink: string;
+  platform: 'food' | 'grocery';
+  linkTo: 'none' | 'restaurant' | 'grocery_category' | 'grocery_item';
+  linkId: string | null;
   isActive: boolean;
-  priority: number;
+  sortOrder: number;
 }
 
 const BannerManagement: React.FC = () => {
@@ -24,11 +26,14 @@ const BannerManagement: React.FC = () => {
   // Form State
   const [formData, setFormData] = useState({
     title: '',
-    imageUrl: '',
-    targetLink: '',
+    platform: 'food',
+    linkTo: 'none',
+    linkId: '',
     isActive: true,
-    priority: 0
+    sortOrder: 0
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchBanners();
@@ -59,41 +64,59 @@ const BannerManagement: React.FC = () => {
       setSelectedBannerId(banner._id);
       setFormData({
         title: banner.title,
-        imageUrl: banner.imageUrl,
-        targetLink: banner.targetLink,
+        platform: banner.platform,
+        linkTo: banner.linkTo,
+        linkId: banner.linkId || '',
         isActive: banner.isActive,
-        priority: banner.priority
+        sortOrder: banner.sortOrder || 0
       });
     } else {
       setEditMode(false);
       setSelectedBannerId(null);
       setFormData({
         title: '',
-        imageUrl: '',
-        targetLink: '',
+        platform: 'food',
+        linkTo: 'none',
+        linkId: '',
         isActive: true,
-        priority: 0
+        sortOrder: 0
       });
     }
+    setImageFile(null);
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
+    setImageFile(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const formPayload = new FormData();
+      formPayload.append('title', formData.title);
+      formPayload.append('platform', formData.platform);
+      formPayload.append('linkTo', formData.linkTo);
+      formPayload.append('linkId', formData.linkId);
+      formPayload.append('isActive', formData.isActive.toString());
+      formPayload.append('sortOrder', formData.sortOrder.toString());
+      if (imageFile) {
+        formPayload.append('image', imageFile);
+      } else if (!editMode) {
+        showToast('Image is required for new banners', 'error');
+        return;
+      }
+
       if (editMode && selectedBannerId) {
-        const res = await adminAPI.updateBanner(selectedBannerId, formData);
+        const res = await adminAPI.updateBanner(selectedBannerId, formPayload);
         if (res.data.success) {
           showToast('Banner updated successfully');
           fetchBanners();
           handleCloseModal();
         }
       } else {
-        const res = await adminAPI.createBanner(formData);
+        const res = await adminAPI.createBanner(formPayload);
         if (res.data.success) {
           showToast('Banner created successfully');
           fetchBanners();
@@ -133,12 +156,18 @@ const BannerManagement: React.FC = () => {
 
   return (
     <div className="p-8">
+      {toast && (
+        <div className={`fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in ${toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'} text-white`}>
+          {toast.message}
+        </div>
+      )}
+      
       <div className="flex justify-between items-center mb-8">
         <div>
           <h2 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
             <FaImage className="text-blue-500" /> App Banners
           </h2>
-          <p className="text-gray-500 mt-1">Manage the dynamic promotional banners displayed on the customer app home screen.</p>
+          <p className="text-gray-500 mt-1">Manage dynamic promotional banners for Food and Gaon Mart.</p>
         </div>
         <button 
           onClick={() => handleOpenModal()}
@@ -164,25 +193,29 @@ const BannerManagement: React.FC = () => {
                 ) : (
                   <div className="flex items-center justify-center w-full h-full text-gray-400">No Image</div>
                 )}
-                <div className="absolute top-2 right-2">
+                <div className="absolute top-2 right-2 flex gap-2">
+                  <span className={`px-2 py-1 text-xs font-bold rounded-md shadow-sm ${banner.platform === 'food' ? 'bg-orange-500' : 'bg-green-600'} text-white`}>
+                    {banner.platform.toUpperCase()}
+                  </span>
                   <span className={`px-2 py-1 text-xs font-bold rounded-md shadow-sm ${banner.isActive ? 'bg-green-500 text-white' : 'bg-gray-500 text-white'}`}>
                     {banner.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
                 <div className="absolute top-2 left-2">
                   <span className="px-2 py-1 text-xs font-bold rounded-md shadow-sm bg-black bg-opacity-60 text-white backdrop-blur-sm">
-                    Priority: {banner.priority}
+                    Order: {banner.sortOrder}
                   </span>
                 </div>
               </div>
               <div className="p-4 flex-1 flex flex-col">
                 <h3 className="text-lg font-bold text-gray-800 line-clamp-1 mb-1">{banner.title}</h3>
-                {banner.targetLink && (
-                  <a href={banner.targetLink} target="_blank" rel="noreferrer" className="text-sm text-blue-500 hover:underline flex items-center gap-1 mb-4 line-clamp-1">
-                    <FaLink className="text-xs" /> {banner.targetLink}
-                  </a>
+                {banner.linkTo !== 'none' ? (
+                  <p className="text-sm text-blue-500 flex items-center gap-1 mb-4 line-clamp-1">
+                    <FaLink className="text-xs" /> {banner.linkTo} ({banner.linkId})
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-400 mb-4 italic">No link</p>
                 )}
-                {!banner.targetLink && <p className="text-sm text-gray-400 mb-4 italic">No link</p>}
                 
                 <div className="mt-auto flex justify-between items-center pt-4 border-t border-gray-100">
                   <button 
@@ -241,82 +274,96 @@ const BannerManagement: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Image URL *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Banner Image {editMode ? '(Leave empty to keep existing)' : '*'}</label>
                 <input
-                  type="url"
-                  required
-                  value={formData.imageUrl}
-                  onChange={e => setFormData({...formData, imageUrl: e.target.value})}
+                  type="file"
+                  accept="image/*"
+                  ref={fileInputRef}
+                  onChange={e => e.target.files && setImageFile(e.target.files[0])}
                   className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="https://example.com/image.jpg"
                 />
-                {formData.imageUrl && (
-                  <div className="mt-2 h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
-                    <img src={formData.imageUrl} alt="Preview" className="h-full object-cover w-full" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x150?text=Invalid+Image+URL'; }} />
-                  </div>
-                )}
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Platform</label>
+                  <select
+                    value={formData.platform}
+                    onChange={e => setFormData({...formData, platform: e.target.value as any})}
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    <option value="food">Food</option>
+                    <option value="grocery">Gaon Mart</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Link To</label>
+                  <select
+                    value={formData.linkTo}
+                    onChange={e => setFormData({...formData, linkTo: e.target.value as any})}
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    <option value="none">None</option>
+                    <option value="restaurant">Restaurant</option>
+                    <option value="grocery_category">Grocery Category</option>
+                    <option value="grocery_item">Grocery Item</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Target Link (Optional)</label>
-                <input
-                  type="text"
-                  value={formData.targetLink}
-                  onChange={e => setFormData({...formData, targetLink: e.target.value})}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="App screen route or website URL"
-                />
-              </div>
+              {formData.linkTo !== 'none' && (
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Link ID (Restaurant / Category / Item ID)</label>
+                  <input
+                    type="text"
+                    value={formData.linkId}
+                    onChange={e => setFormData({...formData, linkId: e.target.value})}
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Enter MongoDB Object ID"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Priority (Higher shows first)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
                   <input
                     type="number"
-                    value={formData.priority}
-                    onChange={e => setFormData({...formData, priority: parseInt(e.target.value) || 0})}
+                    value={formData.sortOrder}
+                    onChange={e => setFormData({...formData, sortOrder: Number(e.target.value)})}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    min="0"
                   />
                 </div>
-                <div className="flex flex-col justify-end">
-                  <label className="flex items-center gap-2 cursor-pointer h-10">
+                <div className="flex items-center mt-6">
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formData.isActive}
                       onChange={e => setFormData({...formData, isActive: e.target.checked})}
-                      className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                     />
-                    <span className="text-sm font-medium text-gray-700">Active Status</span>
+                    <span className="text-sm font-medium text-gray-700">Is Active</span>
                   </label>
                 </div>
               </div>
 
-              <div className="flex gap-3 justify-end pt-4 border-t border-gray-100">
-                <button 
-                  type="button" 
+              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <button
+                  type="button"
                   onClick={handleCloseModal}
                   className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-medium"
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
-                  className="px-4 py-2 text-white bg-blue-500 hover:bg-blue-600 rounded-lg shadow-md transition-colors font-medium flex items-center gap-2"
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium"
                 >
-                  <FaCheckCircle /> {editMode ? 'Update Banner' : 'Create Banner'}
+                  {editMode ? 'Update Banner' : 'Create Banner'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
-      )}
-
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-6 py-3 rounded-xl shadow-2xl text-white transition-all animate-fadeIn ${toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'}`}>
-          <FaCheckCircle className="text-2xl" />
-          <span className="font-semibold tracking-wide">{toast.message}</span>
         </div>
       )}
     </div>

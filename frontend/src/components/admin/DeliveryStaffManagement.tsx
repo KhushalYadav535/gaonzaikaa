@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FaUserTie, FaPhone, FaCheckCircle, FaTruck, FaUserSlash, FaEdit, FaTrash, FaPlus, FaUserCircle, FaThList, FaThLarge, FaSearch } from 'react-icons/fa';
-import { adminAPI, authAPI } from '../../services/api';
+import { adminAPI } from '../../services/api';
 import Toast from './Toast';
 import { UserStatsModal } from './UserManagement';
 
@@ -22,6 +22,8 @@ interface Staff {
   email?: string;
   status?: string;
   vehicleNumber?: string;
+  zoneId?: any;
+  isOnline?: boolean;
 }
 
 const initialForm = { name: '', phone: '', email: '', password: '', vehicleNumber: '' };
@@ -83,6 +85,8 @@ const DeliveryStaffManagement: React.FC = () => {
 // Search and Filter state
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [zoneFilter, setZoneFilter] = useState('all');
+  const [zones, setZones] = useState<{ _id: string; name: string; code: string }[]>([]);
   
   // Stats Modal state
   const [statsModalOpen, setStatsModalOpen] = useState(false);
@@ -126,74 +130,21 @@ const DeliveryStaffManagement: React.FC = () => {
 
   useEffect(() => {
     fetchStaff();
+    adminAPI.getZones()
+      .then((res) => { if (res.data?.success) setZones(res.data.data || []); })
+      .catch(() => {});
   }, []);
 
-  // Debug function to test API connectivity
-  const testAPIConnection = async () => {
+  const handleAssignRiderZone = async (riderId: string, zoneId: string) => {
     try {
-      console.log('Testing API connection...');
-      const response = await adminAPI.getUsers({ role: 'delivery', limit: 1 });
-      console.log('API connection test successful:', response);
-      showToast('API connection working', 'success');
-    } catch (error) {
-      console.error('API connection test failed:', error);
-      showToast('API connection failed', 'error');
-    }
-  };
-
-  // Debug function to test delete endpoint
-  const testDeleteEndpoint = async () => {
-    try {
-      if (staff.length === 0) {
-        showToast('No staff available to test delete', 'error');
-        return;
+      const res = await adminAPI.assignRiderZone(riderId, zoneId || null);
+      if (res.data?.success) {
+        setStaff((prev) => prev.map((s) => (s._id === riderId ? { ...s, zoneId: res.data.data.zoneId } : s)));
+        showToast(zoneId ? 'Rider assigned to zone!' : 'Rider unassigned from zone');
       }
-      
-      const testStaff = staff[0];
-      console.log('Testing delete endpoint with staff:', testStaff);
-      
-      // Test the delete request without actually deleting
-      const response = await adminAPI.deleteUser(testStaff._id, 'delivery');
-      console.log('Delete endpoint test successful:', response);
-      showToast('Delete endpoint working', 'success');
-    } catch (error: any) {
-      console.error('Delete endpoint test failed:', error);
-      if (error.response) {
-        showToast(`Delete endpoint error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`, 'error');
-      } else {
-        showToast('Delete endpoint test failed', 'error');
-      }
+    } catch (err: any) {
+      showToast(err.response?.data?.message || 'Failed to update rider zone', 'error');
     }
-  };
-
-  // Test different possible delete endpoints
-  const testAllDeleteEndpoints = async () => {
-    if (staff.length === 0) {
-      showToast('No staff available to test', 'error');
-      return;
-    }
-    
-    const testStaff = staff[0];
-    console.log('Testing all possible delete endpoints with staff:', testStaff);
-    
-    const endpoints = [
-      { name: 'DELETE /admin/users/:id', test: () => adminAPI.deleteUser(testStaff._id, 'delivery') },
-      { name: 'POST /admin/users/:id/delete', test: () => adminAPI.deleteUserPost(testStaff._id, 'delivery') }
-    ];
-    
-    for (const endpoint of endpoints) {
-      try {
-        console.log(`Testing endpoint: ${endpoint.name}`);
-        const response = await endpoint.test();
-        console.log(`${endpoint.name} - Success:`, response);
-        showToast(`${endpoint.name} working!`, 'success');
-        return;
-      } catch (error: any) {
-        console.log(`${endpoint.name} - Failed:`, error.response?.status, error.response?.data);
-      }
-    }
-    
-    showToast('All delete endpoints failed', 'error');
   };
 
   // Toast helper
@@ -214,16 +165,13 @@ const DeliveryStaffManagement: React.FC = () => {
     e.preventDefault();
     setFormLoading(true);
     try {
-      // Send both vehicleNumber (top-level) and vehicleDetails.number
-      const payload = {
+      const res = await adminAPI.createDelivery({
         name: form.name,
         phone: form.phone,
         email: form.email,
         password: form.password,
         vehicleNumber: form.vehicleNumber,
-        vehicleDetails: { number: form.vehicleNumber }
-      };
-      const res = await authAPI.registerDelivery(payload);
+      });
       if (res.data.success) {
         showToast('Staff added successfully');
         setShowAdd(false);
@@ -287,23 +235,7 @@ const DeliveryStaffManagement: React.FC = () => {
       console.log('Attempting to delete staff with ID:', deleteId);
       console.log('Staff details:', staffToDelete);
       
-      // Try the main delete method first
-      let res;
-      try {
-        res = await adminAPI.deleteUser(deleteId, 'delivery');
-        console.log('Delete API response:', res);
-      } catch (deleteError: any) {
-        console.log('Main delete method failed, trying fallback:', deleteError);
-        
-        // If DELETE method fails with server error, try POST method
-        if (deleteError.response?.status === 500) {
-          console.log('Trying fallback POST delete method...');
-          res = await adminAPI.deleteUserPost(deleteId, 'delivery');
-          console.log('Fallback delete API response:', res);
-        } else {
-          throw deleteError; // Re-throw if it's not a server error
-        }
-      }
+      const res = await adminAPI.deleteUser(deleteId, 'delivery');
       
       if (res.data && res.data.success) {
         const successMsg = `Successfully deleted ${staffToDelete.name}`;
@@ -369,7 +301,9 @@ const DeliveryStaffManagement: React.FC = () => {
       st.phone.toLowerCase().includes(search.toLowerCase()) ||
       (st.email || '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' || (st.status || 'active') === statusFilter;
-    return matchesSearch && matchesStatus;
+    const zId = st.zoneId?._id || st.zoneId || null;
+    const matchesZone = zoneFilter === 'all' || (zoneFilter === 'unassigned' ? !zId : String(zId) === zoneFilter);
+    return matchesSearch && matchesStatus && matchesZone;
   });
 
   const total = filteredStaff.length;
@@ -379,7 +313,7 @@ const DeliveryStaffManagement: React.FC = () => {
 
   return (
     <div className="p-8">
-      <h2 className="text-3xl font-bold mb-6 flex items-center gap-3 text-amber-900"><FaUserTie /> Delivery Staff Management</h2>
+      <h2 className="text-3xl font-bold mb-6 flex items-center gap-3 text-gray-900"><FaUserTie /> Delivery Staff Management</h2>
       
       {/* Success Message */}
       {successMessage && (
@@ -411,21 +345,25 @@ const DeliveryStaffManagement: React.FC = () => {
             <option value="on_leave">On Leave</option>
           </select>
         </div>
+        <div className="relative">
+          <select
+            className="pl-3 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 bg-white"
+            value={zoneFilter}
+            onChange={e => setZoneFilter(e.target.value)}
+          >
+            <option value="all">All Zones</option>
+            <option value="unassigned">Unassigned Zone</option>
+            {zones.map(z => (
+              <option key={z._id} value={z._id}>{z.name} ({z.code})</option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="flex items-center justify-between mb-4">
-        <button onClick={openAdd} className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded shadow font-semibold"><FaPlus /> Add Staff</button>
+        <button onClick={openAdd} className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl shadow-sm font-bold text-sm"><FaPlus /> Add Delivery Partner</button>
         <div className="flex gap-2">
-          <button 
-            onClick={testAPIConnection} 
-            className="bg-gray-500 hover:bg-gray-600 text-white px-3 py-2 rounded text-sm"
-            title="Test API Connection"
-          >
-            Test API
-          </button>
-          <button onClick={testDeleteEndpoint} className="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-sm" title="Test Delete Endpoint">Test Delete</button>
-          <button onClick={testAllDeleteEndpoints} className="bg-purple-500 hover:bg-purple-600 text-white px-3 py-2 rounded text-sm" title="Test All Delete Endpoints">Test All Delete</button>
-          <button onClick={() => setView('table')} className={`p-2 rounded ${view === 'table' ? 'bg-orange-200 text-orange-800' : 'bg-gray-100 text-gray-500'} transition`} title="Table View"><FaThList /></button>
-          <button onClick={() => setView('card')} className={`p-2 rounded ${view === 'card' ? 'bg-orange-200 text-orange-800' : 'bg-gray-100 text-gray-500'} transition`} title="Card View"><FaThLarge /></button>
+          <button onClick={() => setView('table')} className={`p-2 rounded-lg border ${view === 'table' ? 'bg-orange-50 border-orange-200 text-orange-700' : 'bg-white border-gray-200 text-gray-500'} transition`} title="Table View"><FaThList /></button>
+          <button onClick={() => setView('card')} className={`p-2 rounded-lg border ${view === 'card' ? 'bg-orange-50 border-orange-200 text-orange-700' : 'bg-white border-gray-200 text-gray-500'} transition`} title="Card View"><FaThLarge /></button>
         </div>
       </div>
       {loading ? (
@@ -438,6 +376,7 @@ const DeliveryStaffManagement: React.FC = () => {
                   <th className="py-2 px-4 border-b">Phone</th>
                   <th className="py-2 px-4 border-b">Email</th>
                   <th className="py-2 px-4 border-b">Vehicle Number</th>
+                  <th className="py-2 px-4 border-b">Assigned Zone</th>
                   <th className="py-2 px-4 border-b">Status</th>
                   <th className="py-2 px-4 border-b">Actions</th>
                 </tr>
@@ -492,6 +431,7 @@ const DeliveryStaffManagement: React.FC = () => {
                   <th className="py-2 px-4 border-b">Phone</th>
                   <th className="py-2 px-4 border-b">Email</th>
                   <th className="py-2 px-4 border-b">Vehicle Number</th>
+                  <th className="py-2 px-4 border-b">Assigned Zone</th>
                   <th className="py-2 px-4 border-b">Status</th>
                   <th className="py-2 px-4 border-b">Actions</th>
                 </tr>
@@ -511,6 +451,18 @@ const DeliveryStaffManagement: React.FC = () => {
                     <td className="py-2 px-4 border-b flex items-center gap-2"><FaPhone className="text-orange-400" /> {st.phone}</td>
                     <td className="py-2 px-4 border-b">{st.email || '-'}</td>
                     <td className="py-2 px-4 border-b">{st.vehicleNumber || '-'}</td>
+                    <td className="py-2 px-4 border-b">
+                      <select
+                        className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:ring-1 focus:ring-orange-400"
+                        value={st.zoneId?._id || st.zoneId || ''}
+                        onChange={(e) => handleAssignRiderZone(st._id, e.target.value)}
+                      >
+                        <option value="">Unassigned</option>
+                        {zones.map(z => (
+                          <option key={z._id} value={z._id}>{z.name} ({z.code})</option>
+                        ))}
+                      </select>
+                    </td>
                     <td className="py-2 px-4 border-b">
                       <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${statusColors[st.status || 'active']} shadow transition-all duration-300`}> 
                         {st.status === 'active' && <FaCheckCircle />}

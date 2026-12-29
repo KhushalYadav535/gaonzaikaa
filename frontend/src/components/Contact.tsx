@@ -1,28 +1,84 @@
 import React, { useState } from 'react';
-import { MapPin, Phone, Clock, MessageCircle, Mail, Send } from 'lucide-react';
+import {
+  MapPin,
+  Phone,
+  Clock,
+  MessageCircle,
+  Mail,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  Store,
+  Bike,
+  ShoppingBasket,
+} from 'lucide-react';
+import api from '../services/api';
+import { MagneticButton } from './motion/MotionPrimitives';
 
-const Contact = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    message: ''
-  });
+const partnerCards = [
+  {
+    icon: Store,
+    title: 'List Your Restaurant',
+    desc: 'Reach more hungry customers in your area with zero hassle.',
+    subject: 'Restaurant Partnership Request',
+    tone: 'bg-[#FFF4EB] text-[#FC8019] border-orange-200',
+  },
+  {
+    icon: Bike,
+    title: 'Become a Delivery Partner',
+    desc: 'Deliver orders inside your own local zone and earn daily.',
+    subject: 'Delivery Rider Onboarding Inquiry',
+    tone: 'bg-[#ECFBF4] text-[#0C831F] border-emerald-200',
+  },
+  {
+    icon: ShoppingBasket,
+    title: 'Gaon Mart Supplier',
+    desc: 'Supply fresh vegetables, dairy & staples directly to families.',
+    subject: 'Gaon Mart Store / Supplier Inquiry',
+    tone: 'bg-blue-50 text-blue-600 border-blue-200',
+  },
+];
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    // Handle form submission
-    console.log('Form submitted:', formData);
-    // Reset form
-    setFormData({ name: '', email: '', phone: '', message: '' });
-    alert('Message sent! We will contact you soon.');
-  };
+const Contact: React.FC = () => {
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', message: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const prefillPartner = (subject: string) => {
+    setFormData((prev) => ({ ...prev, message: `Hi Gaon Zaika team, I am interested in: ${subject}.` }));
+    document.getElementById('contact-form-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setStatus(null);
+    try {
+      const res = await api.post('/push-notifications/contact-admin', {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        role: 'website_visitor',
+        subject: formData.phone ? `Website Inquiry (${formData.phone})` : 'Website Inquiry',
+        message: formData.message.trim(),
+      });
+      if (res.data?.success) {
+        setStatus({ type: 'success', text: 'Message sent! Our team will contact you soon.' });
+        setFormData({ name: '', email: '', phone: '', message: '' });
+      } else {
+        setStatus({ type: 'error', text: res.data?.message || 'Could not send message.' });
+      }
+    } catch (err: any) {
+      setStatus({
+        type: 'error',
+        text: err.response?.data?.message || 'Could not send right now. Please message us on WhatsApp!',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const openWhatsApp = () => {
@@ -30,174 +86,133 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="py-20 bg-gradient-to-b from-green-50 to-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-amber-800 mb-6">
-            Contact Us
-          </h1>
-          <p className="text-xl text-amber-600 max-w-2xl mx-auto">
-            Connect with us and enjoy the taste of village flavors
-          </p>
+    <section id="contact" className="py-16 sm:py-24 bg-[#FFF9F3] border-t border-orange-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        {/* Partner With Us — Just like Swiggy / Zomato / Dunzo */}
+        <div>
+          <div className="text-center max-w-2xl mx-auto mb-8">
+            <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-[#FC8019] bg-[#FFF4EB] border border-orange-200 px-3 py-1 rounded-full mb-2">
+              Grow With Gaon Zaika
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900">
+              Partner with us
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {partnerCards.map((p) => (
+              <button
+                key={p.title}
+                onClick={() => prefillPartner(p.subject)}
+                className="bg-white rounded-3xl border border-gray-200 hover:border-[#FC8019] p-6 text-left shadow-sm hover:shadow-lg transition space-y-3"
+              >
+                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${p.tone}`}>
+                  <p.icon className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-extrabold text-gray-900">{p.title}</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">{p.desc}</p>
+                <div className="text-xs font-extrabold text-[#FC8019]">Get Started →</div>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Contact Information */}
-          <div>
-            <div className="bg-white rounded-3xl shadow-2xl p-8 mb-8">
-              <h3 className="text-2xl font-bold text-amber-800 mb-6">Contact Information</h3>
-              
-              <div className="space-y-6">
-                <div className="flex items-start">
-                  <div className="bg-orange-100 p-3 rounded-full mr-4">
-                    <MapPin className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-amber-800 mb-1">Address</h4>
-                    <p className="text-amber-600">Gaon Zaika Restaurant<br />Janghai<br />Prayagraj, Uttar Pradesh</p>
-                  </div>
+        {/* Contact Info + Live Form */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+          <div className="lg:col-span-5 bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 space-y-5 shadow-sm">
+            <h3 className="text-2xl font-black text-gray-900">Contact Us</h3>
+            {[
+              { icon: MapPin, label: 'Address', value: 'Gaon Zaika, Janghai, Prayagraj, Uttar Pradesh' },
+              { icon: Phone, label: 'Phone', value: '+91 81828 38680  •  +91 90057 54137' },
+              { icon: Mail, label: 'Email', value: 'gaonzaika@gmail.com' },
+              { icon: Clock, label: 'Delivery Hours', value: 'Monday – Sunday · 11:00 AM – 11:00 PM' },
+            ].map((item) => (
+              <div key={item.label} className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-[#FFF4EB] text-[#FC8019] flex items-center justify-center shrink-0">
+                  <item.icon className="w-5 h-5" />
                 </div>
-
-                <div className="flex items-start">
-                  <div className="bg-orange-100 p-3 rounded-full mr-4">
-                    <Phone className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-amber-800 mb-1">Phone</h4>
-                    <p className="text-amber-600">+91 81828 38680</p>
-                    <p className="text-amber-600">+91 90057 54137</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start">
-                  <div className="bg-orange-100 p-3 rounded-full mr-4">
-                    <Mail className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-amber-800 mb-1">Email</h4>
-                    <p className="text-amber-600">gaonzaika@gmail.com</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start">
-                  <div className="bg-orange-100 p-3 rounded-full mr-4">
-                    <Clock className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-amber-800 mb-1">Hours</h4>
-                    <p className="text-amber-600">Monday - Sunday<br />11:00 AM - 11:00 PM</p>
-                  </div>
+                <div>
+                  <div className="text-xs font-bold text-gray-500">{item.label}</div>
+                  <div className="text-sm font-bold text-gray-900">{item.value}</div>
                 </div>
               </div>
+            ))}
 
-              <button
-                onClick={openWhatsApp}
-                className="w-full mt-8 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-full font-semibold transition-all duration-300 flex items-center justify-center"
-              >
-                <MessageCircle className="h-5 w-5 mr-2" />
-                Contact on WhatsApp
-              </button>
-            </div>
-
-            {/* Map */}
-            <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-              <div className="h-64 bg-gradient-to-br from-orange-200 to-green-200 flex items-center justify-center">
-                <div className="text-center text-amber-800">
-                  <MapPin className="h-16 w-16 mx-auto mb-4" />
-                  <p className="text-lg font-semibold">Google Maps</p>
-                  <p className="text-sm">Click here for directions</p>
-                </div>
-              </div>
-            </div>
+            <button
+              onClick={openWhatsApp}
+              className="w-full mt-3 inline-flex items-center justify-center gap-2 bg-[#0C831F] hover:bg-[#096718] text-white px-5 py-3.5 rounded-2xl text-sm font-extrabold shadow-sm transition"
+            >
+              <MessageCircle className="w-5 h-5" /> Chat on WhatsApp
+            </button>
           </div>
 
-          {/* Contact Form */}
-          <div className="bg-white rounded-3xl shadow-2xl p-8">
-            <h3 className="text-2xl font-bold text-amber-800 mb-6">Send Message</h3>
-            
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-amber-800 mb-2">
-                  Name *
-                </label>
+          <div
+            id="contact-form-box"
+            className="lg:col-span-7 bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm"
+          >
+            <h3 className="text-2xl font-black text-gray-900 mb-1">Send us a message</h3>
+            <p className="text-sm text-gray-500 mb-5">
+              Sent directly to our Support Inbox — we reply quickly.
+            </p>
+
+            {status && (
+              <div
+                className={`mb-4 rounded-xl px-4 py-3 text-sm font-semibold flex items-center gap-2 border ${
+                  status.type === 'success'
+                    ? 'bg-[#ECFBF4] border-emerald-200 text-[#0C831F]'
+                    : 'bg-red-50 border-red-200 text-red-700'
+                }`}
+              >
+                {status.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                {status.text}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <input
-                  type="text"
-                  id="name"
                   name="name"
+                  required
                   value={formData.name}
                   onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200"
-                  placeholder="Enter your name"
+                  placeholder="Your Name *"
+                  className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:bg-white focus:ring-2 focus:ring-orange-400 outline-none"
                 />
-              </div>
-
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-amber-800 mb-2">
-                  Email *
-                </label>
                 <input
-                  type="email"
-                  id="email"
                   name="email"
+                  type="email"
+                  required
                   value={formData.email}
                   onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200"
-                  placeholder="Enter your email"
+                  placeholder="Email Address *"
+                  className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:bg-white focus:ring-2 focus:ring-orange-400 outline-none"
                 />
               </div>
-
-              <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-amber-800 mb-2">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200"
-                  placeholder="Enter your phone number"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="message" className="block text-sm font-medium text-amber-800 mb-2">
-                  Message *
-                </label>
-                <textarea
-                  id="message"
-                  name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  required
-                  rows={5}
-                  className="w-full px-4 py-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 resize-none"
-                  placeholder="Enter your message"
-                ></textarea>
-              </div>
-
-              <button
+              <input
+                name="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="Phone Number (Optional)"
+                className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:bg-white focus:ring-2 focus:ring-orange-400 outline-none"
+              />
+              <textarea
+                name="message"
+                rows={4}
+                required
+                value={formData.message}
+                onChange={handleChange}
+                placeholder="Write your message, feedback, or partnership inquiry *"
+                className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:bg-white focus:ring-2 focus:ring-orange-400 outline-none resize-none"
+              />
+              <MagneticButton
                 type="submit"
-                className="w-full bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center transform hover:scale-105"
+                disabled={submitting}
+                className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#FC8019] to-[#FF5200] hover:from-[#EA580C] hover:to-[#E04300] disabled:opacity-60 text-white px-6 py-3.5 rounded-2xl text-sm font-extrabold shadow-md transition"
               >
-                <Send className="h-5 w-5 mr-2" />
-                Send Message
-              </button>
+                <Send className="w-4 h-4" />
+                {submitting ? 'Sending...' : 'Send Message'}
+              </MagneticButton>
             </form>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="mt-16 text-center">
-          <div className="bg-amber-800 text-white py-8 px-6 rounded-3xl">
-            <h4 className="text-2xl font-bold mb-4">Gaon Zaika</h4>
-            <p className="text-amber-200 mb-4">Authentic Village Flavors!</p>
-            <p className="text-sm text-amber-300">
-              © 2025 Gaon Zaika. All rights reserved.
-            </p>
           </div>
         </div>
       </div>

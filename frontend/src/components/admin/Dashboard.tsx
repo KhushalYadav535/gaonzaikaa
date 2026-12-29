@@ -179,10 +179,43 @@ const Dashboard: React.FC = () => {
   }));
 
   return (
-    <div className="p-4 md:p-8 pb-20">
-      <h1 className="text-3xl font-bold mb-6 text-amber-900 flex items-center gap-2">
-        <FaChartLine /> Dashboard Overview
-      </h1>
+    <div className="p-4 md:p-8 pb-20 bg-[#F6F7F9] min-h-screen">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 flex items-center gap-2 tracking-tight">
+          <FaChartLine className="text-orange-500" /> Ops Command Dashboard
+        </h1>
+        <Link
+          to="/admin/zones"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold shadow-sm transition"
+        >
+          Manage Zones & Launch →
+        </Link>
+      </div>
+
+      {/* Hyperlocal Zone Rollout Status Strip */}
+      <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+          <div>
+            <span className="text-gray-500 font-medium">Live Zones: </span>
+            <span className="font-extrabold text-emerald-600">{dashboardData.zoneSummary?.liveZones ?? 0}</span>
+          </div>
+          <div>
+            <span className="text-gray-500 font-medium">Coming Soon: </span>
+            <span className="font-extrabold text-amber-600">{dashboardData.zoneSummary?.comingSoonZones ?? 0}</span>
+          </div>
+          <div>
+            <span className="text-gray-500 font-medium">Draft/Paused: </span>
+            <span className="font-extrabold text-gray-700">{(dashboardData.zoneSummary?.draftZones ?? 0) + (dashboardData.zoneSummary?.pausedZones ?? 0)}</span>
+          </div>
+          <div>
+            <span className="text-gray-500 font-medium">Waitlist Demand: </span>
+            <span className="font-extrabold text-blue-600">{dashboardData.zoneSummary?.totalWaitlist ?? 0}</span>
+          </div>
+        </div>
+        <Link to="/admin/zones" className="text-xs font-bold text-orange-600 hover:underline">
+          Open Launch Checklist & Map →
+        </Link>
+      </div>
       
       {/* 4 Main KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

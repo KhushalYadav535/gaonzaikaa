@@ -62,7 +62,8 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; 
   'Accepted':           { label: 'Accepted',           color: 'text-blue-700',    bg: 'bg-blue-100',    icon: <FaCheckCircle />,     next: 'Preparing' },
   'Preparing':          { label: 'Preparing',          color: 'text-orange-700',  bg: 'bg-orange-100',  icon: <FaUtensils />,        next: 'Ready for Delivery' },
   'Ready for Delivery': { label: 'Ready for Delivery', color: 'text-purple-700',  bg: 'bg-purple-100',  icon: <FaShoppingBag />,     next: 'Out for Delivery' },
-  'Out for Delivery':   { label: 'Out for Delivery',   color: 'text-indigo-700',  bg: 'bg-indigo-100',  icon: <FaTruck />,           next: 'Delivered' },
+  'Out for Delivery':   { label: 'Out for Delivery',   color: 'text-indigo-700',  bg: 'bg-indigo-100',  icon: <FaTruck />,           next: 'Arriving Soon' },
+  'Arriving Soon':      { label: 'Arriving Soon',      color: 'text-teal-700',    bg: 'bg-teal-100',    icon: <FaTruck />,           next: 'Delivered' },
   'Delivered':          { label: 'Delivered',          color: 'text-green-700',   bg: 'bg-green-100',   icon: <FaCheckCircle /> },
   'Cancelled':          { label: 'Cancelled',          color: 'text-red-700',     bg: 'bg-red-100',     icon: <FaTimesCircle /> },
 };
@@ -312,7 +313,7 @@ const DailyOrder: React.FC = () => {
   };
 
   const displayOrders = viewMode === 'all' ? allOrders : orders;
-  const activeStatuses = ['Order Placed', 'Accepted', 'Preparing', 'Ready for Delivery', 'Out for Delivery'];
+  const activeStatuses = ['Order Placed', 'Accepted', 'Preparing', 'Ready for Delivery', 'Out for Delivery', 'Arriving Soon'];
 
   const filteredOrders = displayOrders.filter(o => {
     if (statusFilter === 'active') return activeStatuses.includes(o.status);
@@ -335,7 +336,7 @@ const DailyOrder: React.FC = () => {
         <div className="flex items-center gap-3">
           <FaClipboardList className="text-4xl text-orange-500" />
           <div>
-            <h2 className="text-3xl font-extrabold text-amber-900">Live Orders</h2>
+            <h2 className="text-3xl font-extrabold text-gray-900">Live Orders</h2>
             <p className="text-gray-500 text-sm">Updated {lastRefresh.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
           </div>
         </div>
